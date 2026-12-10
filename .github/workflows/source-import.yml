@@ -8,8 +8,8 @@ jobs:
   import:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: open-jarvis/OpenJarvis
           ref: 7eea87d17475d6078a6bea33a2e9fbc585961971
