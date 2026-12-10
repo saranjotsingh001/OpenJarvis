@@ -1,3 +1,5 @@
+import { ClipswiseConnect } from './ClipswiseConnect';
+import { clipswiseCommand, runClipswise } from '../../lib/clipswise';
 import { WakeVoice } from './WakeVoice';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { Send, Square, Paperclip, Search } from 'lucide-react';
@@ -177,7 +179,8 @@ export function InputArea() {
   const sendMessage = useCallback(async (spoken?: string) => {
     const content = (spoken ?? input).trim();
     if (!content || streamState.isStreaming) return;
-    if (!selectedModel) {
+    const clipCommand = clipswiseCommand(content);
+    if (!selectedModel && !clipCommand) {
       toast.error('Pick a model first (⌘K)');
       return;
     }
@@ -186,7 +189,7 @@ export function InputArea() {
 
     let convId = activeId;
     if (!convId) {
-      convId = createConversation(selectedModel);
+      convId = createConversation(selectedModel || undefined);
     }
 
     const userMsg: ChatMessage = {
@@ -196,6 +199,16 @@ export function InputArea() {
       timestamp: Date.now(),
     };
     addMessage(convId, userMsg);
+
+    if (clipCommand) {
+      const update = (reply: string) => addMessage(convId, {
+        id: generateId(), role: 'assistant', content: reply, timestamp: Date.now(),
+      });
+      void runClipswise(clipCommand, update).catch(error => update(error.message));
+      return;
+    }
+
+    if (!selectedModel) return;
 
     const nameRequest = /^(?:please\s+)?(?:call me|change my name to|set my name to)\s+([\p{L}\p{M}][\p{L}\p{M}'’ -]{0,59}?)(?:\s+(?:in this chat|here)(?: only)?)?[.!]?$/iu.exec(content);
     const name = nameRequest?.[1].trim();
@@ -576,7 +589,7 @@ export function InputArea() {
       <div className="mb-2 flex flex-col gap-1">
         <div className="flex items-center gap-2">
           {preferredName && <span className="text-xs">Chat name: {preferredName}</span>}
-          <WakeVoice busy={streamState.isStreaming || modelLoading || !selectedModel || speechState === "recording"} onPrompt={text => void sendMessage(text)} />
+          <WakeVoice busy={streamState.isStreaming || modelLoading || speechState === "recording"} onPrompt={text => void sendMessage(text)} />
           <button
             type="button"
             onClick={() => setDeepResearch(!deepResearch)}
@@ -594,6 +607,7 @@ export function InputArea() {
             Deep Research
           </button>
         </div>
+        <ClipswiseConnect />
         {deepResearch && corpusSync.syncing && corpusSync.itemsSynced > 0 && (
           <div
             className="text-[11px] leading-snug"
@@ -645,7 +659,7 @@ export function InputArea() {
             />
             <button
               onClick={() => sendMessage()}
-              disabled={streamState.isStreaming || !input.trim() || modelLoading || !selectedModel}
+              disabled={streamState.isStreaming || !input.trim() || modelLoading || (!selectedModel && !clipswiseCommand(input.trim()))}
               title={selectedModel ? 'Send message' : 'Pick a model first (⌘K)'}
               className="p-2 rounded-xl transition-colors shrink-0 cursor-pointer disabled:opacity-30 disabled:cursor-default"
               style={{
