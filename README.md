@@ -38,6 +38,14 @@ Personal AI agents are exploding in popularity, but nearly all of them still rou
 
 OpenJarvis is that stack. It is a framework for local-first personal AI, built around three core ideas: shared primitives for building on-device agents; evaluations that treat energy, FLOPs, latency, and dollar cost as first-class constraints alongside accuracy; and a learning loop that improves models using local trace data. The goal is simple: make it possible to build personal AI agents that run locally by default, calling the cloud only when truly necessary. OpenJarvis aims to be both a research platform and a production foundation for local AI, in the spirit of PyTorch.
 
+## Start this edition on Windows
+
+Extract the whole project. With uv, Node.js 22.22+ and npm 11.19+ (below 13) installed, run **start-jarvis.bat** from the project root. This starts the full OpenJarvis chat interface from this checkout. Configure a local inference engine and select a downloaded model for chat. See the installation guidance below for Ollama setup.
+
+In a speech-recognition-capable browser, select a model, click **Enable Hey Jarvis**, allow the microphone and say **“Hey Jarvis, explain this code.”** The recognized prompt follows the same chat or Deep Research path as typed messages. The interface displays the transcript. Browser speech recognition depends on your browser and may use its speech service.
+
+For direct Windows actions, open **windows-companion/Start-Jarvis.cmd** with Python 3 installed. Click **Speak one command** and say **“open calculator”** or **“open calendar.”** This companion supports local app commands even while your inference engine is offline.
+
 ## Installation
 
 Pick your platform and run one command. Each installer handles [uv](https://docs.astral.sh/uv/), the Python venv, Ollama, and a starter model — about 3 minutes on broadband.
