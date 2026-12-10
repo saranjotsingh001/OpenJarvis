@@ -118,6 +118,7 @@ export interface LiveEnergyMetrics {
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
+  preferredName?: string;
   content: string;
   timestamp: number;
   toolCalls?: ToolCallInfo[];

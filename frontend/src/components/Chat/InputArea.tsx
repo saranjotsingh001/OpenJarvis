@@ -91,6 +91,7 @@ export function InputArea() {
   const selectedModel = useAppStore((s) => s.selectedModel);
   const streamState = useAppStore((s) => s.streamState);
   const messages = useAppStore((s) => s.messages);
+  const preferredName = [...messages].reverse().find(m => m.preferredName)?.preferredName;
   const speechEnabled = useAppStore((s) => s.settings.speechEnabled);
   const maxTokens = useAppStore((s) => s.settings.maxTokens);
   const temperature = useAppStore((s) => s.settings.temperature);
@@ -196,12 +197,27 @@ export function InputArea() {
     };
     addMessage(convId, userMsg);
 
+    const nameRequest = /^(?:please\s+)?(?:call me|change my name to|set my name to)\s+([\p{L}\p{M}][\p{L}\p{M}'’ -]{0,59}?)(?:\s+(?:in this chat|here)(?: only)?)?[.!]?$/iu.exec(content);
+    const name = nameRequest?.[1].trim();
+    const needsName = /^(?:no[, ]+)?(?:i want to |please )?change my name(?: here| in this chat)?(?: only)?[.!?]?$/i.test(content);
+    const askingName = /^(?:what(?:'s| is) my name|what do you call me)[?!.]?$/i.test(content);
+    if (name || needsName || (askingName && preferredName)) {
+      const reply = name ? `I'll call you ${name} in this chat.` :
+        needsName ? 'What name should I use here? Type “Call me” followed by your name.' :
+        `You asked me to call you ${preferredName}.`;
+      addMessage(convId, { id: generateId(), role: 'assistant', content: reply,
+        timestamp: Date.now(), preferredName: name || undefined });
+      return;
+    }
+
     // Build API messages before adding assistant placeholder
     const currentMessages = useAppStore.getState().messages;
     const apiMessages = currentMessages.map((m) => ({
       role: m.role,
       content: m.content,
     }));
+
+    if (preferredName) apiMessages.unshift({ role: 'user', content: `Please address me as ${preferredName} in this chat.` });
 
     const assistantMsg: ChatMessage = {
       id: generateId(),
@@ -536,6 +552,7 @@ export function InputArea() {
     input,
     activeId,
     selectedModel,
+    preferredName,
     streamState.isStreaming,
     createConversation,
     addMessage,
@@ -558,6 +575,7 @@ export function InputArea() {
     <div className="px-4 pb-4 pt-2" style={{ maxWidth: 'var(--chat-max-width)', margin: '0 auto', width: '100%' }}>
       <div className="mb-2 flex flex-col gap-1">
         <div className="flex items-center gap-2">
+          {preferredName && <span className="text-xs">Chat name: {preferredName}</span>}
           <WakeVoice busy={streamState.isStreaming || modelLoading || !selectedModel || speechState === "recording"} onPrompt={text => void sendMessage(text)} />
           <button
             type="button"
